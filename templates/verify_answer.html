@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProductivAI — Verify Identity</title>
+    <meta name="description" content="Answer your security question to reset your ProductivAI password.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'auth.css' %}">
+    <style>
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 28px;
+        }
+        .step-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            transition: background 0.3s;
+        }
+        .step-dot.active {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 8px rgba(6,182,212,0.5);
+        }
+        .step-dot.done {
+            background: var(--accent-teal);
+        }
+        .step-line {
+            flex: 1;
+            max-width: 40px;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 1px;
+        }
+        .step-line.done {
+            background: var(--accent-teal);
+        }
+        .question-badge {
+            background: rgba(6,182,212,0.08);
+            border: 1px solid rgba(6,182,212,0.2);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            line-height: 1.5;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .question-badge svg {
+            flex-shrink: 0;
+            margin-top: 2px;
+            color: var(--accent-cyan);
+        }
+        .form-error-inline {
+            color: #f87171;
+            font-size: 0.875rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            animation: shake 0.3s ease;
+        }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25%      { transform: translateX(-6px); }
+            75%      { transform: translateX(6px); }
+        }
+    </style>
+</head>
+<body class="auth-layout">
+<div class="auth-container">
+    <div class="logo auth-logo">
+        <div class="logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 .6-4.9 2z"/></svg>
+        </div>
+        <h2>ProductivAI</h2>
+    </div>
+
+    <div class="card auth-card">
+        <!-- Step indicator -->
+        <div class="step-indicator">
+            <div class="step-dot done" title="Email Entered ✓"></div>
+            <div class="step-line done"></div>
+            <div class="step-dot active" title="Verify Answer"></div>
+            <div class="step-line"></div>
+            <div class="step-dot" title="New Password"></div>
+        </div>
+
+        <div class="auth-header">
+            <h3>Verify Your Identity</h3>
+            <p>Answer your security question to continue.</p>
+        </div>
+
+        {% if error %}
+        <div class="form-error-inline">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="question-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>{{ question_text }}</span>
+        </div>
+
+        <form method="post" id="verify-answer-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="sec-answer">Your Answer</label>
+                <input id="sec-answer" type="text" name="answer" placeholder="Type your answer…" required autofocus autocomplete="off">
+            </div>
+            <button type="submit" class="btn-primary auth-btn">Verify & Continue →</button>
+        </form>
+
+        <div class="auth-footer">
+            <p><a href="{% url 'forgot_password' %}">← Back to email entry</a></p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}FP Alerts{% endblock %}
+{% block nav_fp %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.alert-hero { background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(245,158,11,0.08) 50%,rgba(139,92,246,0.06)); border:1px solid rgba(239,68,68,0.25); border-radius:20px; padding:32px 36px; margin-bottom:28px; position:relative; overflow:hidden; }
+.alert-hero::before { content:''; position:absolute; top:-50px; right:-50px; width:200px; height:200px; background:radial-gradient(circle,rgba(239,68,68,0.15),transparent 70%); border-radius:50%; }
+.alert-hero-inner { display:flex; align-items:center; gap:22px; }
+.alert-orb { width:60px; height:60px; flex-shrink:0; background:linear-gradient(135deg,#EF4444,#F59E0B); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.6rem; box-shadow:0 0 28px rgba(239,68,68,0.45); animation:alertPulse 3s ease-in-out infinite; }
+@keyframes alertPulse { 0%,100%{box-shadow:0 0 28px rgba(239,68,68,0.45);}50%{box-shadow:0 0 50px rgba(245,158,11,0.6),0 0 80px rgba(239,68,68,0.2);} }
+.alert-hero-text h2 { font-size:1.5rem; font-weight:700; margin-bottom:6px; }
+.alert-hero-text p { color:var(--text-muted); font-size:0.92rem; line-height:1.5; }
+.hero-highlight { color:#F87171; font-weight:600; }
+
+.summary-tiles { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:28px; }
+.tile { flex:1; min-width:140px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px 20px; text-align:center; }
+.tile.red   { border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.07); }
+.tile.orange{ border-color:rgba(245,158,11,0.3); background:rgba(245,158,11,0.07); }
+.tile.purple{ border-color:rgba(139,92,246,0.3); background:rgba(139,92,246,0.07); }
+.tile.green { border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.07); }
+.tile-val { font-size:2rem; font-weight:700; display:block; }
+.tile.red    .tile-val { color:#F87171; }
+.tile.orange .tile-val { color:#FCD34D; }
+.tile.purple .tile-val { color:#A78BFA; }
+.tile.green  .tile-val { color:#6EE7B7; }
+.tile-label { font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; display:block; }
+
+.filter-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; align-items:center; }
+.filter-btn { padding:7px 16px; border-radius:20px; font-size:0.8rem; font-weight:600; cursor:pointer; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.05); color:var(--text-muted); transition:all 0.2s; }
+.filter-btn.active, .filter-btn:hover { background:rgba(239,68,68,0.15); border-color:rgba(239,68,68,0.4); color:#F87171; }
+.filter-label { color:var(--text-muted); font-size:0.82rem; margin-right:4px; }
+
+.alerts-list { display:flex; flex-direction:column; gap:12px; }
+.alert-card { border-radius:14px; padding:18px 20px; border-left:4px solid #EF4444; background:rgba(239,68,68,0.06); border-top:1px solid rgba(239,68,68,0.15); border-right:1px solid rgba(239,68,68,0.08); border-bottom:1px solid rgba(239,68,68,0.08); transition:transform 0.2s,background 0.2s; }
+.alert-card:hover { transform:translateX(4px); background:rgba(239,68,68,0.1); }
+.alert-card.orange { border-left-color:#F59E0B; background:rgba(245,158,11,0.06); border-top-color:rgba(245,158,11,0.2); }
+.alert-card.orange:hover { background:rgba(245,158,11,0.1); }
+.alert-card.purple { border-left-color:#8B5CF6; background:rgba(139,92,246,0.06); border-top-color:rgba(139,92,246,0.2); }
+.alert-card.purple:hover { background:rgba(139,92,246,0.1); }
+.alert-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+.alert-date-pill { font-size:0.78rem; font-weight:600; color:var(--text-muted); background:rgba(255,255,255,0.07); padding:3px 10px; border-radius:20px; }
+.alert-task-name { font-weight:700; font-size:0.95rem; color:var(--text-main); }
+.alert-type-badge { font-size:0.68rem; font-weight:700; padding:2px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px; margin-left:auto; }
+.badge-red    { background:rgba(239,68,68,0.2); color:#F87171; }
+.badge-orange { background:rgba(245,158,11,0.2); color:#FCD34D; }
+.badge-purple { background:rgba(139,92,246,0.2); color:#A78BFA; }
+.alert-issues { display:flex; flex-direction:column; gap:6px; }
+.alert-issue { font-size:0.85rem; color:#FCA5A5; display:flex; gap:8px; align-items:flex-start; }
+.alert-issue::before { content:'▸'; flex-shrink:0; margin-top:1px; }
+.alert-stats-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.alert-stat { font-size:0.75rem; background:rgba(255,255,255,0.06); padding:4px 10px; border-radius:8px; color:var(--text-muted); }
+.alert-stat strong { color:var(--text-main); }
+
+.empty-alerts { text-align:center; padding:60px 20px; }
+.empty-alerts .emoji { font-size:3rem; margin-bottom:12px; display:block; }
+.empty-alerts h4 { font-size:1.1rem; color:#6EE7B7; margin-bottom:8px; }
+.empty-alerts p { color:var(--text-muted); font-size:0.88rem; }
+
+.eyebrow { font-size:0.7rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#F87171; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.eyebrow::before { content:''; display:block; width:18px; height:2px; background:#F87171; border-radius:1px; }
+.fp-chart-wrap { height:200px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="dashboard-header">
+    <h1>False Productivity Alerts</h1>
+    <p>Days where you logged hours but didn't generate real output — identify and break the pattern.</p>
+</header>
+
+<!-- Hero Banner -->
+<div class="alert-hero">
+    <div class="alert-hero-inner">
+        <div class="alert-orb">⚠</div>
+        <div class="alert-hero-text">
+            <h2>Your <span class="hero-highlight">{{ total_alert_count }}</span> False Productivity Session{{ total_alert_count|pluralize }} Detected</h2>
+            <p>{{ hero_desc }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Tiles -->
+<div class="summary-tiles">
+    <div class="tile red">
+        <span class="tile-val">{{ total_alert_count }}</span>
+        <span class="tile-label">Total Alerts</span>
+    </div>
+    <div class="tile orange">
+        <span class="tile-val">{{ high_distraction_count }}</span>
+        <span class="tile-label">High Distraction Days</span>
+    </div>
+    <div class="tile purple">
+        <span class="tile-val">{{ low_output_count }}</span>
+        <span class="tile-label">Low Output Days</span>
+    </div>
+    <div class="tile green">
+        <span class="tile-val">{{ clean_count }}</span>
+        <span class="tile-label">Clean Days</span>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+
+    <!-- Alert Cards -->
+    <div class="card" style="grid-column:span 8;">
+        <div class="eyebrow">Flagged Sessions</div>
+        <h3 style="margin-bottom:16px;">⚠ All Alerts</h3>
+
+        <div class="filter-bar">
+            <span class="filter-label">Filter:</span>
+            <button class="filter-btn active" onclick="applyFilter('all',this)">All</button>
+            <button class="filter-btn" onclick="applyFilter('distraction',this)">High Distraction</button>
+            <button class="filter-btn" onclick="applyFilter('output',this)">Low Output</button>
+            <button class="filter-btn" onclick="applyFilter('focus',this)">Low Focus</button>
+            <button class="filter-btn" onclick="applyFilter('energy',this)">Low Energy</button>
+        </div>
+
+        <div class="alerts-list" id="alertsList">
+            {% if fp_alerts %}
+                {% for a in fp_alerts %}
+                <div class="alert-card {{ a.card_class }}" data-types="{{ a.types_str }}" data-dominant="{{ a.dominant }}">
+                    <div class="alert-header">
+                        <span class="alert-date-pill">{{ a.entry.date }}</span>
+                        <span class="alert-task-name">{{ a.entry.task_name }}</span>
+                        <span class="alert-type-badge {{ a.badge_class }}">{{ a.badge_label }}</span>
+                    </div>
+                    <div class="alert-issues">
+                        {% for issue in a.issues %}
+                        <div class="alert-issue">{{ issue }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="alert-stats-row">
+                        <span class="alert-stat">Focus: <strong>{{ a.entry.focus }}/10</strong></span>
+                        <span class="alert-stat">Distraction: <strong>{{ a.entry.distraction }}/10</strong></span>
+                        <span class="alert-stat">Energy: <strong>{{ a.entry.energy }}/10</strong></span>
+                        <span class="alert-stat">Hours: <strong>{{ a.entry.hours }}h</strong></span>
+                        <span class="alert-stat">Tasks: <strong>{{ a.entry.tasks_completed }}</strong></span>
+                        <span class="alert-stat">Score: <strong style="color:#F87171">{{ a.entry.prod_score|floatformat:0 }} pts</strong></span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-alerts">
+                <span class="emoji">✅</span>
+                <h4>No false productivity alerts!</h4>
+                <p>You're executing efficiently across all sessions.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Donut Chart -->
+    <div class="card" style="grid-column:span 4;">
+        <div class="eyebrow">Score Distribution</div>
+        <h3>📊 Alert vs Clean Days</h3>
+        <div class="fp-chart-wrap chart-container" style="height:180px;margin-top:16px;">
+            <canvas id="fpDonutChart"></canvas>
+        </div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:8px;align-items:center;font-size:0.82rem;">
+                <span style="width:12px;height:12px;border-radius:3px;background:#EF4444;flex-shrink:0;"></span>
+                <span style="color:var(--text-muted);">False Productivity: <strong style="color:#F87171">{{ total_alert_count }}</strong> day(s)</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;font-size:0.82rem;">
+                <span style="width:12px;height:12px;border-radius:3px;background:#10B981;flex-shrink:0;"></span>
+                <span style="color:var(--text-muted);">Clean Days: <strong style="color:#6EE7B7">{{ clean_count }}</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trend chart of flagged days -->
+    <div class="card" style="grid-column:span 12;">
+        <div class="eyebrow">Trend</div>
+        <h3>📉 Productivity Score on Flagged Days</h3>
+        <div class="chart-container" style="height:200px;margin-top:12px;">
+            <canvas id="fpTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="card" style="grid-column:span 12;background:rgba(139,92,246,0.06);border-color:rgba(139,92,246,0.2);">
+        <div class="eyebrow" style="color:#A78BFA;">💡 How to Fix</div>
+        <h3 style="margin-bottom:16px;">Break the False Productivity Cycle</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+            <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);border-radius:12px;padding:16px;">
+                <div style="font-size:1.5rem;margin-bottom:8px;">📵</div>
+                <h5 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;">Phone-Free Blocks</h5>
+                <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">Schedule 90-min deep work windows with phone in another room. Distraction kills compounding output.</p>
+            </div>
+            <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);border-radius:12px;padding:16px;">
+                <div style="font-size:1.5rem;margin-bottom:8px;">🎯</div>
+                <h5 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;">Task Before Session</h5>
+                <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">Define exactly 1–3 specific tasks BEFORE starting. Vague goals produce vague results.</p>
+            </div>
+            <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);border-radius:12px;padding:16px;">
+                <div style="font-size:1.5rem;margin-bottom:8px;">⏰</div>
+                <h5 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;">Time-box Everything</h5>
+                <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">Use Pomodoro (25 min on, 5 min off). If you can't focus for 25 min, something is wrong.</p>
+            </div>
+            <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);border-radius:12px;padding:16px;">
+                <div style="font-size:1.5rem;margin-bottom:8px;">😴</div>
+                <h5 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;">Energy Audit</h5>
+                <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">If energy is below 5/10, do admin tasks — not deep work. Protect peak energy for high-focus work.</p>
+            </div>
+            <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);border-radius:12px;padding:16px;">
+                <div style="font-size:1.5rem;margin-bottom:8px;">📈</div>
+                <h5 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;">Track Output, Not Hours</h5>
+                <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">Measure tasks completed, not time at desk. Hours are a vanity metric.</p>
+            </div>
+            <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.15);border-radius:12px;padding:16px;">
+                <div style="font-size:1.5rem;margin-bottom:8px;">🧘</div>
+                <h5 style="font-size:0.9rem;font-weight:700;margin-bottom:6px;">Recovery Days</h5>
+                <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">If distraction was 8+, your next session needs a reset ritual: walk, plan, then execute.</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.color = '#94A3B8';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// Donut
+new Chart(document.getElementById('fpDonutChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['False Productivity', 'Clean Days'],
+        datasets: [{ data: [{{ total_alert_count }}, {{ clean_count }}], backgroundColor: ['#EF4444','#10B981'], borderWidth:0, borderRadius:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{ legend:{ display:false } } }
+});
+
+// Trend
+const trendData = {{ fp_trend|safe }};
+if (trendData.length > 0) {
+    new Chart(document.getElementById('fpTrendChart'), {
+        type: 'bar',
+        data: {
+            labels: trendData.map(d => d.date),
+            datasets: [{
+                label: 'Score',
+                data: trendData.map(d => d.score),
+                backgroundColor: trendData.map(d => d.score < 20 ? '#EF4444' : d.score < 50 ? '#F59E0B' : '#8B5CF6'),
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive:true, maintainAspectRatio:false,
+            plugins:{ legend:{ display:false } },
+            scales:{
+                y:{ min:0, max:100, grid:{ color:'rgba(255,255,255,0.05)' } },
+                x:{ grid:{ display:false } }
+            }
+        }
+    });
+} else {
+    document.getElementById('fpTrendChart').parentElement.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--text-muted);font-size:0.9rem;">✅ No flagged sessions to chart!</div>';
+}
+
+// Filter — matches only on the dominant (badge) type
+function applyFilter(filter, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#alertsList .alert-card').forEach(card => {
+        const dominant = card.dataset.dominant || '';
+        card.style.display = (filter === 'all' || dominant === filter) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

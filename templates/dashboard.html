@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Stat Cards Row ── */
+.stat-card {
+    grid-column: span 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+}
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+}
+.stat-card.cyan::before   { background: linear-gradient(90deg, #06B6D4, #14B8A6); }
+.stat-card.purple::before { background: linear-gradient(90deg, #8B5CF6, #6D28D9); }
+.stat-card.green::before  { background: linear-gradient(90deg, #10B981, #059669); }
+.stat-card.amber::before  { background: linear-gradient(90deg, #F59E0B, #D97706); }
+
+.stat-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+}
+.stat-icon.cyan   { background: rgba(6,182,212,0.15); }
+.stat-icon.purple { background: rgba(139,92,246,0.15); }
+.stat-icon.green  { background: rgba(16,185,129,0.15); }
+.stat-icon.amber  { background: rgba(245,158,11,0.15); }
+
+.stat-val {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.5px;
+}
+.stat-val.cyan   { color: #06B6D4; }
+.stat-val.purple { color: #A78BFA; }
+.stat-val.green  { color: #6EE7B7; }
+.stat-val.amber  { color: #FCD34D; }
+
+.stat-lbl {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* ── AI card tweak ── */
+.ai-card-inner { display: flex; align-items: flex-start; gap: 14px; }
+.ai-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(139,92,246,0.3), rgba(6,182,212,0.3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+}
+
+/* ── Chart filter buttons ── */
+.chart-filter-group {
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    padding: 3px;
+}
+.chart-filter-btn {
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.2s;
+}
+.chart-filter-btn:hover { color: var(--text-main); }
+.chart-filter-btn.active {
+    background: rgba(6,182,212,0.2);
+    color: #06B6D4;
+}
+
+@media (max-width: 900px) {
+    .stat-card { grid-column: span 6; }
+}
+@media (max-width: 600px) {
+    .stat-card { grid-column: span 12; }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<header class="dashboard-header">
+    <h1>ProductivAI Dashboard</h1>
+    <p>Track execution quality, predict momentum, and keep the team accountable.</p>
+</header>
+
+<div class="dashboard-grid">
+
+    <!-- ── Row 1: Productivity Trend (8) + AI Assistant (4) ── -->
+    <div class="card" style="grid-column:span 8;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;">Productivity Trend</h3>
+            <div class="chart-filter-group">
+                <button class="chart-filter-btn" data-range="7" onclick="setFilter(7)">Weekly</button>
+                <button class="chart-filter-btn" data-range="30" onclick="setFilter(30)">Monthly</button>
+                <button class="chart-filter-btn active" data-range="all" onclick="setFilter('all')">All</button>
+            </div>
+        </div>
+        <div class="chart-container"><canvas id="productivityChart"></canvas></div>
+    </div>
+
+    <div class="card ai-card" style="grid-column:span 4; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+            <h3>AI Assistant</h3>
+            <div style="margin-top:14px;" class="ai-card-inner">
+                <div class="ai-badge">✨</div>
+                <p style="font-size:0.9rem; line-height:1.6; color:var(--text-muted);">
+                    <strong style="color:var(--text-main);">Insight:</strong> {{ insight }}
+                </p>
+            </div>
+        </div>
+        {% if fp_alert_count %}
+        <div class="alert-teaser" style="margin-top:16px;">
+            <div class="alert-teaser-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                {{ fp_alert_count }} alert{{ fp_alert_count|pluralize }} detected
+            </div>
+            <a href="{% url 'false_productivity' %}" class="alert-teaser-btn">View →</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── Row 2 (Middle): 4 Equal Stat Cards ── -->
+    <div class="card stat-card cyan">
+        <div class="stat-icon cyan">⚡</div>
+        <div>
+            <div class="stat-val cyan">{% if entries %}{{ avg_score }}{% else %}—{% endif %}</div>
+            <div class="stat-lbl">Avg Score</div>
+        </div>
+    </div>
+
+    <div class="card stat-card purple">
+        <div class="stat-icon purple">⏱</div>
+        <div>
+            <div class="stat-val purple">{% if entries %}{{ total_hours }}h{% else %}—{% endif %}</div>
+            <div class="stat-lbl">Total Hours</div>
+        </div>
+    </div>
+
+    <div class="card stat-card green">
+        <div class="stat-icon green">✅</div>
+        <div>
+            <div class="stat-val green">{% if entries %}{{ total_tasks }}{% else %}—{% endif %}</div>
+            <div class="stat-lbl">Tasks Done</div>
+        </div>
+    </div>
+
+    <div class="card stat-card amber">
+        <div class="stat-icon amber">📋</div>
+        <div>
+            <div class="stat-val amber">{% if entries %}{{ entries|length }}{% else %}—{% endif %}</div>
+            <div class="stat-lbl">Entries</div>
+        </div>
+    </div>
+
+    <!-- ── Row 3 (Bottom): 3 Equal Charts ── -->
+    <div class="card" style="grid-column:span 4;">
+        <h3>Best Work Time</h3>
+        <div class="chart-container"><canvas id="bestWorkTimeChart"></canvas></div>
+    </div>
+
+    <div class="card" style="grid-column:span 4;">
+        <h3>Focus vs Distraction</h3>
+        <div class="chart-container"><canvas id="focusDistractionChart"></canvas></div>
+    </div>
+
+    <div class="card" style="grid-column:span 4;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;">Consistency</h3>
+            <div class="chart-filter-group">
+                <button class="chart-filter-btn" data-range="7" onclick="setFilter(7)">Weekly</button>
+                <button class="chart-filter-btn" data-range="30" onclick="setFilter(30)">Monthly</button>
+                <button class="chart-filter-btn active" data-range="all" onclick="setFilter('all')">All</button>
+            </div>
+        </div>
+        <div class="chart-container"><canvas id="consistencyChart"></canvas></div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const trend       = {{ trend|safe }};
+const hourBuckets = {{ hour_buckets|safe }};
+const avgFocus    = {{ avg_focus }};
+const avgDistr    = {{ avg_distr }};
+const avgEnergy   = {{ avg_energy }};
+
+Chart.defaults.color = '#94A3B8';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// ── Filter helper ──
+function filterTrend(range) {
+    if (range === 'all') return trend;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - parseInt(range));
+    return trend.filter(t => new Date(t.date) >= cutoff);
+}
+
+// ── Productivity Trend Chart ──
+const tCtx = document.getElementById('productivityChart').getContext('2d');
+const tGrad = tCtx.createLinearGradient(0, 0, 0, 300);
+tGrad.addColorStop(0, 'rgba(6,182,212,0.45)');
+tGrad.addColorStop(1, 'rgba(6,182,212,0)');
+const trendChart = new Chart(tCtx, {
+    type: 'line',
+    data: { labels: [], datasets: [{ label: 'Score', data: [], borderColor: '#06B6D4', backgroundColor: tGrad, borderWidth: 2.5, pointBackgroundColor: '#14B8A6', pointRadius: 4, fill: true, tension: 0.4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' } } } }
+});
+
+// ── Consistency Chart ──
+const cChart = new Chart(document.getElementById('consistencyChart'), {
+    type: 'line',
+    data: { labels: [], datasets: [{ label: 'Score', data: [], borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.1)', fill: true, tension: 0, stepped: true, borderWidth: 2, pointBackgroundColor: '#F59E0B', pointRadius: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' } } } }
+});
+
+// ── Filter function (syncs both charts + all buttons) ──
+function setFilter(range) {
+    document.querySelectorAll('.chart-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.range) === String(range));
+    });
+    const data = filterTrend(range);
+    trendChart.data.labels = data.map(t => t.date);
+    trendChart.data.datasets[0].data = data.map(t => t.score);
+    trendChart.update();
+    cChart.data.labels = data.map(t => t.date);
+    cChart.data.datasets[0].data = data.map(t => t.score);
+    cChart.update();
+}
+
+// ── Best Work Time ──
+new Chart(document.getElementById('bestWorkTimeChart'), { type: 'bar', data: { labels: hourBuckets.map(h => `${h.hour}:00`), datasets: [{ label: 'Avg Score', data: hourBuckets.map(h => h.avg), backgroundColor: 'rgba(139,92,246,0.7)', borderRadius: 5, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(255,255,255,0.04)' } } } } });
+
+// ── Focus vs Distraction ──
+new Chart(document.getElementById('focusDistractionChart'), { type: 'radar', data: { labels: ['Focus', 'Distraction', 'Energy'], datasets: [{ label: 'Avg', data: [avgFocus, avgDistr, avgEnergy], backgroundColor: 'rgba(16,185,129,0.18)', borderColor: '#10B981', pointBackgroundColor: '#10B981', pointRadius: 4, borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 10, ticks: { display: false }, grid: { color: 'rgba(255,255,255,0.08)' }, pointLabels: { color: '#94A3B8', font: { size: 12 } } } }, plugins: { legend: { display: false } } } });
+
+// Init with all data
+setFilter('all');
+</script>
+{% endblock %}
+

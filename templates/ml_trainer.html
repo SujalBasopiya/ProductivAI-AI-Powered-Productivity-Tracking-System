@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}ML Trainer{% endblock %}
+{% block nav_ml %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.ml-step {
+    display:flex; gap:16px; align-items:flex-start;
+    padding:20px; border-radius:12px;
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.06);
+    margin-bottom:12px; transition:border-color .2s;
+}
+.ml-step:hover { border-color:rgba(6,182,212,.2); }
+.ml-step-num {
+    width:36px; height:36px; border-radius:50%; flex-shrink:0;
+    background:linear-gradient(135deg,#8B5CF6,#06B6D4);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:.9rem; color:#fff;
+}
+.ml-step h4 { font-size:.95rem; font-weight:600; margin-bottom:4px; }
+.ml-step p  { font-size:.85rem; color:var(--text-muted); line-height:1.5; }
+.metric-box {
+    background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+    border-radius:12px; padding:20px; text-align:center;
+}
+.metric-box .val { font-size:2rem; font-weight:700; color:#06B6D4; }
+.metric-box .lbl { font-size:.8rem; color:var(--text-muted); margin-top:4px; }
+.train-btn {
+    background:linear-gradient(135deg,#8B5CF6,#06B6D4); color:#fff;
+    border:none; padding:14px 32px; border-radius:10px;
+    font-size:1rem; font-weight:600; cursor:pointer;
+    transition:all .2s; display:inline-flex; align-items:center; gap:10px;
+}
+.train-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(139,92,246,.4); }
+.train-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+.predict-result {
+    background:rgba(139,92,246,.08);
+    border:1px solid rgba(139,92,246,.25);
+    border-radius:12px; padding:24px; display:none; margin-top:20px;
+}
+.predict-result.show { display:block; }
+.risk-bar-wrap { background:rgba(255,255,255,.05); border-radius:20px; height:10px; margin-top:6px; }
+.risk-bar { height:10px; border-radius:20px; transition:width .6s ease; }
+.status-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 14px; border-radius:20px; font-size:.82rem; font-weight:600;
+}
+.badge-trained   { background:rgba(16,185,129,.15); color:#10B981; border:1px solid rgba(16,185,129,.3); }
+.badge-untrained { background:rgba(245,158,11,.15);  color:#F59E0B; border:1px solid rgba(245,158,11,.3); }
+.section-eyebrow {
+    font-size:.72rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--accent-cyan); margin-bottom:8px;
+    display:flex; align-items:center; gap:6px;
+}
+.section-eyebrow::before { content:''; display:block; width:20px; height:2px; background:var(--accent-cyan); border-radius:1px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="dashboard-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+        <h1>ML Trainer</h1>
+        <p>Train a model on your own data — get smart productivity predictions.</p>
+    </div>
+    {% if ml_trained %}
+    <span class="status-badge badge-trained">✔ Model Trained</span>
+    {% else %}
+    <span class="status-badge badge-untrained">⚠ Not Trained Yet</span>
+    {% endif %}
+</header>
+
+<div class="dashboard-grid">
+
+    <!-- How It Works + Train -->
+    <div class="card" style="grid-column:span 7;">
+        <div class="section-eyebrow">How It Works</div>
+        <h3>🤖 Simple Machine Learning on Your Data</h3>
+
+        <div style="margin-top:20px;">
+            <div class="ml-step">
+                <div class="ml-step-num">1</div>
+                <div>
+                    <h4>Your entries become training data</h4>
+                    <p>Every daily entry you log — focus, energy, hours, tasks — is one row of training data. The more entries, the smarter the model gets.</p>
+                </div>
+            </div>
+            <div class="ml-step">
+                <div class="ml-step-num">2</div>
+                <div>
+                    <h4>Two algorithms are trained</h4>
+                    <p>
+                        <strong style="color:#06B6D4;">Linear Regression</strong> — learns to predict your productivity score from your inputs.<br>
+                        <strong style="color:#8B5CF6;">Logistic Regression</strong> — classifies whether a session will be false-productive.
+                    </p>
+                </div>
+            </div>
+            <div class="ml-step">
+                <div class="ml-step-num">3</div>
+                <div>
+                    <h4>Use the predictor to plan sessions</h4>
+                    <p>Enter your expected focus and energy — the model returns your predicted score, false-productivity risk, and your peak work hour.</p>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+            <button class="train-btn" id="trainBtn">
+                <span id="trainIcon">🧠</span>
+                <span id="trainText">Train My Model</span>
+            </button>
+            <span style="color:var(--text-muted); font-size:.85rem;">
+                You have <strong style="color:#06B6D4;">{{ n_entries }}</strong> entries.
+                Minimum needed: <strong>5</strong>.
+            </span>
+        </div>
+
+        <div id="trainResult" style="margin-top:20px; display:none;"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card" style="grid-column:span 5;">
+        <div class="section-eyebrow">Model Stats</div>
+        <h3>📊 Training Metrics</h3>
+        {% if ml_trained %}
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px;">
+            <div class="metric-box">
+                <div class="val" id="statEntries">{{ ml_meta.n_entries|default:"—" }}</div>
+                <div class="lbl">Training Entries</div>
+            </div>
+            <div class="metric-box">
+                <div class="val" id="statR2">—</div>
+                <div class="lbl">Score Model R²</div>
+            </div>
+            <div class="metric-box">
+                <div class="val">2</div>
+                <div class="lbl">Models Active</div>
+            </div>
+            <div class="metric-box">
+                <div class="val">✔</div>
+                <div class="lbl">Ready to Predict</div>
+            </div>
+        </div>
+        <p style="font-size:.8rem; color:var(--text-muted); margin-top:16px; line-height:1.6;">
+            <strong>R²</strong> = how well the model fits your data.<br>
+            1.0 = perfect fit &nbsp;|&nbsp; 0.0 = no pattern found.<br>
+            Retrain any time after logging more entries.
+        </p>
+        {% else %}
+        <p style="color:var(--text-muted); font-size:.9rem; line-height:1.7; margin-top:16px;">
+            Train your model to see stats here.<br><br>
+            After training you'll see:<br>
+            — entries used for training<br>
+            — R² accuracy of your score model<br>
+            — whether the risk classifier trained
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Predictor -->
+    <div class="card" style="grid-column:span 12;">
+        <div class="section-eyebrow">Session Predictor</div>
+        <h3>🔮 Predict Your Next Session</h3>
+        <p style="color:var(--text-muted); font-size:.9rem; margin-bottom:24px;">
+            Enter your planned session parameters — the model estimates your score and flags false-productivity risk before you start.
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin-bottom:20px;">
+            <div class="form-group">
+                <label>Focus (1–10)</label>
+                <input type="number" id="pFocus" min="1" max="10" value="8">
+            </div>
+            <div class="form-group">
+                <label>Energy (1–10)</label>
+                <input type="number" id="pEnergy" min="1" max="10" value="7">
+            </div>
+            <div class="form-group">
+                <label>Distraction (1–10)</label>
+                <input type="number" id="pDistraction" min="1" max="10" value="3">
+            </div>
+            <div class="form-group">
+                <label>Hours Planned</label>
+                <input type="number" id="pHours" min="0.5" max="12" step="0.5" value="3">
+            </div>
+            <div class="form-group">
+                <label>Tasks Planned</label>
+                <input type="number" id="pTasks" min="0" value="4">
+            </div>
+            <div class="form-group">
+                <label>Start Hour (0–23)</label>
+                <input type="number" id="pStartHour" min="0" max="23" value="9">
+            </div>
+        </div>
+
+        <button class="btn-primary" id="predictBtn" {% if not ml_trained %}disabled title="Train your model first"{% endif %}>
+            {% if ml_trained %}⚡ Predict Session{% else %}Train model first to predict{% endif %}
+        </button>
+
+        <div id="predictResult" class="predict-result">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px;">
+                <div>
+                    <div style="font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">Predicted Score</div>
+                    <div id="predScore" style="font-size:3rem; font-weight:700; color:#06B6D4; line-height:1;"></div>
+                    <div style="font-size:.8rem; color:var(--text-muted); margin-top:4px;">pts (estimated)</div>
+                </div>
+                <div>
+                    <div style="font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">False Productivity Risk</div>
+                    <div id="predRisk" style="font-size:3rem; font-weight:700; line-height:1;"></div>
+                    <div class="risk-bar-wrap"><div class="risk-bar" id="riskBar"></div></div>
+                    <div id="riskLabel" style="font-size:.8rem; margin-top:6px;"></div>
+                </div>
+                <div>
+                    <div style="font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">Your Peak Hour</div>
+                    <div id="predPeak" style="font-size:3rem; font-weight:700; color:#8B5CF6; line-height:1;"></div>
+                    <div id="predPeakAvg" style="font-size:.8rem; color:var(--text-muted); margin-top:4px;"></div>
+                </div>
+            </div>
+            <div id="predAdvice" style="margin-top:20px; padding:14px; background:rgba(255,255,255,.03); border-radius:10px; font-size:.88rem; line-height:1.6; color:var(--text-muted);"></div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TRAIN_URL   = "{% url 'train_model' %}";
+const PREDICT_URL = "{% url 'predict' %}";
+const CSRF        = "{{ csrf_token }}";
+
+// ── Train ─────────────────────────────────────────────────────────────────────
+document.getElementById('trainBtn').addEventListener('click', async () => {
+    const btn  = document.getElementById('trainBtn');
+    const icon = document.getElementById('trainIcon');
+    const text = document.getElementById('trainText');
+    const box  = document.getElementById('trainResult');
+
+    btn.disabled = true; icon.textContent = '⏳'; text.textContent = 'Training…';
+
+    try {
+        const res  = await fetch(TRAIN_URL, { method:'POST', headers:{'X-CSRFToken': CSRF} });
+        const data = await res.json();
+
+        if (data.trained) {
+            icon.textContent = '✔'; text.textContent = 'Retrain Model'; btn.disabled = false;
+            document.getElementById('statEntries').textContent = data.n_entries;
+            document.getElementById('statR2').textContent      = data.r2_pct + '%';
+
+            const pb = document.getElementById('predictBtn');
+            pb.disabled = false; pb.textContent = '⚡ Predict Session';
+
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);border-radius:10px;padding:16px;">
+                    <strong style="color:#10B981;">✔ Model trained on ${data.n_entries} entries!</strong><br>
+                    <span style="font-size:.85rem;color:var(--text-muted);">
+                        Score model R²: <strong style="color:#06B6D4;">${data.r2_pct}%</strong>
+                        ${data.classifier.trained
+                            ? ` &nbsp;·&nbsp; Risk classifier: <strong style="color:#8B5CF6;">${data.classifier.accuracy}%</strong> accuracy`
+                            : ' &nbsp;·&nbsp; <em>Not enough false-productivity days yet for risk classifier.</em>'}
+                        &nbsp;·&nbsp; Peak hour: <strong style="color:#F59E0B;">${data.best_hour}:00</strong>
+                    </span>
+                </div>`;
+        } else {
+            icon.textContent = '🧠'; text.textContent = 'Train My Model'; btn.disabled = false;
+            box.style.display = 'block';
+            box.innerHTML = `<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:16px;color:#F59E0B;">⚠ ${data.reason}</div>`;
+        }
+    } catch(e) {
+        btn.disabled = false; icon.textContent = '🧠'; text.textContent = 'Train My Model';
+    }
+});
+
+// ── Predict ───────────────────────────────────────────────────────────────────
+document.getElementById('predictBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('predictBtn');
+    btn.textContent = '⏳ Predicting…'; btn.disabled = true;
+
+    const payload = {
+        focus:       parseInt(document.getElementById('pFocus').value),
+        energy:      parseInt(document.getElementById('pEnergy').value),
+        distraction: parseInt(document.getElementById('pDistraction').value),
+        hours:       parseFloat(document.getElementById('pHours').value),
+        tasks:       parseInt(document.getElementById('pTasks').value),
+        start_hour:  parseInt(document.getElementById('pStartHour').value),
+    };
+
+    try {
+        const res  = await fetch(PREDICT_URL, {
+            method:'POST',
+            headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        document.getElementById('predScore').textContent = data.score !== null ? data.score : '—';
+
+        const risk = data.false_risk;
+        const rEl  = document.getElementById('predRisk');
+        const rBar = document.getElementById('riskBar');
+        const rLbl = document.getElementById('riskLabel');
+
+        if (risk !== null) {
+            rEl.textContent = risk + '%';
+            rBar.style.width = risk + '%';
+            if (risk < 30) {
+                rEl.style.color = '#10B981'; rBar.style.background = '#10B981';
+                rLbl.innerHTML = '<span style="color:#10B981;">✔ Low risk — you\'re set up for a productive session.</span>';
+            } else if (risk < 65) {
+                rEl.style.color = '#F59E0B'; rBar.style.background = '#F59E0B';
+                rLbl.innerHTML = '<span style="color:#F59E0B;">⚠ Moderate risk — break tasks into smaller chunks.</span>';
+            } else {
+                rEl.style.color = '#EF4444'; rBar.style.background = '#EF4444';
+                rLbl.innerHTML = '<span style="color:#EF4444;">🔴 High risk — recharge first or reduce scope.</span>';
+            }
+        } else {
+            rEl.textContent = 'N/A'; rLbl.textContent = 'Need more varied data for risk classifier.';
+        }
+
+        if (data.peak_hour !== null) {
+            document.getElementById('predPeak').textContent    = data.peak_hour + ':00';
+            document.getElementById('predPeakAvg').textContent = `avg ${data.best_hour_avg} pts at this hour`;
+        }
+
+        const score = data.score || 0;
+        let advice = '';
+        if (score >= 60)      advice = '🟢 <strong>High output predicted.</strong> You\'re primed — protect this block and do your hardest work.';
+        else if (score >= 35) advice = '🟡 <strong>Average session predicted.</strong> A short walk or 5-min warm-up could lift your score.';
+        else                  advice = '🔴 <strong>Low output predicted.</strong> Recharge first or use this slot for light tasks.';
+        if (risk !== null && risk >= 65) advice += ' Also: high false-productivity risk — define 3 specific sub-tasks before starting.';
+        document.getElementById('predAdvice').innerHTML = advice;
+
+        document.getElementById('predictResult').classList.add('show');
+    } catch(e) { console.error(e); }
+
+    btn.textContent = '⚡ Predict Session'; btn.disabled = false;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProductivAI — Verify OTP</title>
+    <meta name="description" content="Enter the OTP sent to your email to reset your ProductivAI password.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'auth.css' %}">
+    <style>
+        /* ── Step Indicator ── */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 28px;
+        }
+        .step-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            transition: background 0.3s;
+        }
+        .step-dot.done   { background: var(--accent-teal); }
+        .step-dot.active { background: var(--accent-cyan); box-shadow: 0 0 8px rgba(6,182,212,0.5); }
+        .step-line {
+            flex: 1; max-width: 40px; height: 2px;
+            background: rgba(255,255,255,0.1); border-radius: 1px;
+        }
+        .step-line.done { background: var(--accent-teal); }
+
+        /* ── Email badge ── */
+        .email-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(6,182,212,0.08);
+            border: 1px solid rgba(6,182,212,0.2);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 28px;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+        .email-badge strong { color: var(--accent-cyan); }
+
+        /* ── 6-box OTP Input ── */
+        .otp-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .otp-box {
+            width: 52px;
+            height: 60px;
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 700;
+            font-family: 'Inter', monospace;
+            background: rgba(0,0,0,0.25);
+            border: 2px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            color: var(--text-main);
+            caret-color: var(--accent-cyan);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+            -moz-appearance: textfield;
+        }
+        .otp-box::-webkit-outer-spin-button,
+        .otp-box::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .otp-box:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(6,182,212,0.2);
+            transform: translateY(-2px);
+            background: rgba(6,182,212,0.05);
+        }
+        .otp-box.filled {
+            border-color: var(--accent-teal);
+            background: rgba(20,184,166,0.08);
+        }
+        .otp-box.error-box {
+            border-color: #f87171;
+            box-shadow: 0 0 0 3px rgba(248,113,113,0.15);
+            animation: shake 0.35s ease;
+        }
+
+        /* ── Entry animation ── */
+        @keyframes otp-pop {
+            0%   { transform: translateY(-4px) scale(0.9); opacity: 0; }
+            100% { transform: translateY(0) scale(1);      opacity: 1; }
+        }
+        .otp-box { animation: otp-pop 0.3s ease both; }
+        .otp-box:nth-child(1) { animation-delay: 0.04s; }
+        .otp-box:nth-child(2) { animation-delay: 0.08s; }
+        .otp-box:nth-child(3) { animation-delay: 0.12s; }
+        .otp-box:nth-child(4) { animation-delay: 0.16s; }
+        .otp-box:nth-child(5) { animation-delay: 0.20s; }
+        .otp-box:nth-child(6) { animation-delay: 0.24s; }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20%      { transform: translateX(-6px); }
+            60%      { transform: translateX(6px); }
+        }
+
+        /* ── Error msg ── */
+        .otp-error {
+            text-align: center;
+            color: #f87171;
+            font-size: 0.85rem;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            animation: shake 0.35s ease;
+        }
+
+        /* ── Expiry timer ── */
+        .otp-timer {
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+        .otp-timer span#countdown {
+            font-weight: 600;
+            color: var(--accent-cyan);
+        }
+        .otp-timer span#countdown.warning { color: #f97316; }
+        .otp-timer span#countdown.expired { color: #f87171; }
+
+        /* ── Verify button ── */
+        .auth-btn { margin-top: 6px; }
+
+        /* ── Resend section ── */
+        .resend-section {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+        .resend-btn {
+            background: none;
+            border: none;
+            color: var(--accent-cyan);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 0;
+            text-decoration: underline;
+            transition: color 0.2s;
+            width: auto;
+            box-shadow: none;
+        }
+        .resend-btn:disabled {
+            color: var(--text-muted);
+            text-decoration: none;
+            cursor: default;
+        }
+        .resend-btn:not(:disabled):hover { color: var(--accent-teal); }
+        .resend-cooldown {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+        #resend-timer { font-weight: 600; color: var(--accent-cyan); }
+    </style>
+</head>
+<body class="auth-layout">
+<div class="auth-container">
+    <div class="logo auth-logo">
+        <div class="logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/>
+                <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/>
+                <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 .6-4.9 2z"/>
+            </svg>
+        </div>
+        <h2>ProductivAI</h2>
+    </div>
+
+    <div class="card auth-card">
+        <!-- Step indicator -->
+        <div class="step-indicator">
+            <div class="step-dot done"   title="Email Sent ✓"></div>
+            <div class="step-line done"></div>
+            <div class="step-dot active" title="Enter OTP"></div>
+            <div class="step-line"></div>
+            <div class="step-dot"        title="New Password"></div>
+        </div>
+
+        <div class="auth-header">
+            <h3>Check Your Email</h3>
+            <p>We sent a 6-digit code to your inbox.</p>
+        </div>
+
+        <!-- Masked email badge -->
+        <div class="email-badge">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+            </svg>
+            OTP sent to <strong>{{ masked_email }}</strong>
+        </div>
+
+        {% if messages %}
+        {% for m in messages %}
+        <div class="{% if m.tags == 'success' %}form-success{% else %}form-error{% endif %}"
+             style="margin-bottom:16px;text-align:center;padding:10px 14px;border-radius:8px;font-size:0.875rem;">
+            {{ m }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% if error %}
+        <div class="otp-error" id="otp-error-msg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- OTP Form -->
+        <form method="post" id="otp-form" autocomplete="off">
+            {% csrf_token %}
+
+            <!-- 6 individual digit boxes -->
+            <div class="otp-row" id="otp-boxes">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1"
+                       name="d1" id="d1" pattern="[0-9]" aria-label="Digit 1">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1"
+                       name="d2" id="d2" pattern="[0-9]" aria-label="Digit 2">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1"
+                       name="d3" id="d3" pattern="[0-9]" aria-label="Digit 3">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1"
+                       name="d4" id="d4" pattern="[0-9]" aria-label="Digit 4">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1"
+                       name="d5" id="d5" pattern="[0-9]" aria-label="Digit 5">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1"
+                       name="d6" id="d6" pattern="[0-9]" aria-label="Digit 6">
+            </div>
+
+            <!-- Countdown timer -->
+            <div class="otp-timer">
+                Code expires in <span id="countdown">10:00</span>
+            </div>
+
+            <button type="submit" id="verify-btn" class="btn-primary auth-btn">Verify OTP →</button>
+        </form>
+
+        <!-- Resend section -->
+        <div class="resend-section">
+            Didn't receive it?
+            {% if resend_available %}
+            <form method="post" action="{% url 'resend_otp' %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="resend-btn" id="resend-btn">Resend OTP</button>
+            </form>
+            {% else %}
+            <span class="resend-cooldown">
+                Resend in <span id="resend-timer">{{ resend_wait }}s</span>
+            </span>
+            {% endif %}
+        </div>
+
+        <div class="auth-footer" style="margin-top:20px;">
+            <p><a href="{% url 'forgot_password' %}">← Use a different email</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    // ── OTP Box Navigation ─────────────────────────────────────────────────
+    const boxes = Array.from(document.querySelectorAll('.otp-box'));
+    const form  = document.getElementById('otp-form');
+
+    boxes.forEach((box, idx) => {
+        box.addEventListener('input', function (e) {
+            // Allow only digits
+            this.value = this.value.replace(/\D/g, '');
+            if (this.value) {
+                this.classList.add('filled');
+                this.classList.remove('error-box');
+                if (idx < boxes.length - 1) boxes[idx + 1].focus();
+                // Auto-submit when all 6 filled
+                if (boxes.every(b => b.value)) {
+                    setTimeout(() => form.submit(), 180);
+                }
+            } else {
+                this.classList.remove('filled');
+            }
+        });
+
+        box.addEventListener('keydown', function (e) {
+            if (e.key === 'Backspace' && !this.value && idx > 0) {
+                boxes[idx - 1].value = '';
+                boxes[idx - 1].classList.remove('filled');
+                boxes[idx - 1].focus();
+            }
+            if (e.key === 'ArrowLeft'  && idx > 0)                boxes[idx - 1].focus();
+            if (e.key === 'ArrowRight' && idx < boxes.length - 1) boxes[idx + 1].focus();
+        });
+
+        // Paste support — paste full 6-digit code anywhere
+        box.addEventListener('paste', function (e) {
+            e.preventDefault();
+            const pasted = (e.clipboardData || window.clipboardData)
+                .getData('text').replace(/\D/g, '').slice(0, 6);
+            pasted.split('').forEach((ch, i) => {
+                if (boxes[i]) {
+                    boxes[i].value = ch;
+                    boxes[i].classList.add('filled');
+                }
+            });
+            const next = Math.min(pasted.length, boxes.length - 1);
+            boxes[next].focus();
+            if (pasted.length === 6) setTimeout(() => form.submit(), 180);
+        });
+    });
+
+    // Focus first box on load
+    boxes[0].focus();
+
+    // Mark error boxes on server error
+    {% if error %}
+    boxes.forEach(b => b.classList.add('error-box'));
+    setTimeout(() => boxes.forEach(b => { b.classList.remove('error-box'); b.value = ''; b.classList.remove('filled'); }), 900);
+    setTimeout(() => boxes[0].focus(), 950);
+    {% endif %}
+
+    // ── Countdown Timer ───────────────────────────────────────────────────
+    let totalSeconds = 10 * 60;  // 10 minutes
+    const countdown  = document.getElementById('countdown');
+    const verifyBtn  = document.getElementById('verify-btn');
+
+    const tick = setInterval(() => {
+        totalSeconds--;
+        if (totalSeconds <= 0) {
+            clearInterval(tick);
+            countdown.textContent = 'Expired';
+            countdown.className   = 'expired';
+            verifyBtn.disabled    = true;
+            boxes.forEach(b => b.disabled = true);
+            return;
+        }
+        const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+        const s = String(totalSeconds % 60).padStart(2, '0');
+        countdown.textContent = `${m}:${s}`;
+        if (totalSeconds <= 60)  countdown.className = 'warning';
+    }, 1000);
+
+    // ── Resend Cooldown Counter ───────────────────────────────────────────
+    const resendTimer = document.getElementById('resend-timer');
+    {% if not resend_available %}
+    let resendSecs = {{ resend_wait }};
+    const resendTick = setInterval(() => {
+        resendSecs--;
+        if (resendSecs <= 0) {
+            clearInterval(resendTick);
+            // Replace cooldown span with resend form link
+            const parent = resendTimer ? resendTimer.closest('.resend-section') : null;
+            if (parent) {
+                parent.innerHTML = `Didn't receive it?
+                    <form method="post" action="{% url 'resend_otp' %}" style="display:inline;">
+                        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+                        <button type="submit" class="resend-btn">Resend OTP</button>
+                    </form>`;
+            }
+            return;
+        }
+        if (resendTimer) resendTimer.textContent = resendSecs + 's';
+    }, 1000);
+    {% endif %}
+})();
+</script>
+</body>
+</html>

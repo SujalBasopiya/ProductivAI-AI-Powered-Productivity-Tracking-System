@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProductivAI — Sign Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'auth.css' %}">
+    <style>
+        /* Email validation feedback */
+        .email-feedback {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            margin-top: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.25s ease, margin-top 0.25s ease, opacity 0.25s ease;
+            opacity: 0;
+        }
+        .email-feedback.show {
+            opacity: 1;
+            max-height: 40px;
+            margin-top: 6px;
+        }
+        .email-feedback.ok   { color: #22c55e; }
+        .email-feedback.err  { color: #f87171; }
+        .email-feedback.warn { color: #f97316; }
+        .email-feedback svg  { flex-shrink: 0; }
+
+        /* Input border states */
+        input.valid-input   { border-color: #22c55e !important; box-shadow: 0 0 0 2px rgba(34,197,94,0.15) !important; }
+        input.error-input   { border-color: #f87171 !important; box-shadow: 0 0 0 2px rgba(248,113,113,0.15) !important; }
+        input.warn-input    { border-color: #f97316 !important; box-shadow: 0 0 0 2px rgba(249,115,22,0.15) !important; }
+
+        /* Spinner for AJAX check */
+        .email-spinner {
+            display: none;
+            width: 14px; height: 14px;
+            border: 2px solid rgba(255,255,255,0.15);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            flex-shrink: 0;
+        }
+        .email-spinner.show { display: block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Submit button disabled state */
+        .auth-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.4);
+        }
+    </style>
+</head>
+<body class="auth-layout">
+<div class="auth-container">
+    <div class="logo auth-logo">
+        <div class="logo-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 .6-4.9 2z"/></svg>
+        </div>
+        <h2>ProductivAI</h2>
+    </div>
+
+    <div class="card auth-card">
+        <div class="auth-header">
+            <h3>Create an Account</h3>
+            <p>Start tracking your execution quality today.</p>
+        </div>
+
+        {% if form.errors %}
+        <div class="form-error">
+            {% for field in form %}{% for error in field.errors %}{{ error }}<br>{% endfor %}{% endfor %}
+            {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" id="signup-form" novalidate>
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group">
+                    <label>First Name</label>
+                    <input type="text" name="first_name" id="first_name" placeholder="Jane" required>
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    <input type="text" name="last_name" id="last_name" placeholder="Doe" required>
+                </div>
+            </div>
+
+            <!-- Email with real-time validation -->
+            <div class="form-group">
+                <label for="signup-email">Email Address</label>
+                <input type="email" name="email" id="signup-email"
+                       placeholder="founder@startup.com" required autocomplete="email">
+                <div class="email-feedback" id="email-feedback">
+                    <div class="email-spinner" id="email-spinner"></div>
+                    <svg id="email-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></svg>
+                    <span id="email-msg"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password1" placeholder="Create a strong password" required>
+            </div>
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" name="password2" placeholder="Repeat password" required>
+            </div>
+            <div class="form-group">
+                <label>Security Question</label>
+                <select name="security_question" required>
+                    <option value="">— Select a question —</option>
+                    <option value="pet">What was the name of your first pet?</option>
+                    <option value="city">What city were you born in?</option>
+                    <option value="school">What was the name of your elementary school?</option>
+                    <option value="mother">What is your mother's maiden name?</option>
+                    <option value="street">What street did you grow up on?</option>
+                    <option value="car">What was the make of your first car?</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Security Answer <span style="color:var(--text-muted);font-size:0.85rem;">(case-insensitive)</span></label>
+                <input type="text" name="security_answer" placeholder="Your answer…" required>
+            </div>
+            <button type="submit" id="signup-btn" class="btn-primary auth-btn">Create Account</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const emailInput  = document.getElementById('signup-email');
+    const feedback    = document.getElementById('email-feedback');
+    const spinner     = document.getElementById('email-spinner');
+    const icon        = document.getElementById('email-icon');
+    const msg         = document.getElementById('email-msg');
+    const submitBtn   = document.getElementById('signup-btn');
+    const form        = document.getElementById('signup-form');
+
+    // SVG paths for icons
+    const SVG_CHECK = '<polyline points="20 6 9 17 4 12"/>';
+    const SVG_X     = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+    const SVG_WARN  = '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>';
+
+    let debounceTimer = null;
+    let emailOk = false;   // tracks whether email passed validation
+
+    function setFeedback(state, message, iconPath) {
+        // state: 'ok' | 'err' | 'warn' | 'loading' | ''
+        feedback.className = 'email-feedback show';
+        spinner.classList.remove('show');
+        icon.style.display = 'block';
+
+        if (state === 'loading') {
+            spinner.classList.add('show');
+            icon.style.display = 'none';
+            msg.textContent = 'Checking…';
+            feedback.classList.add('warn');
+        } else if (state === 'ok') {
+            feedback.classList.add('ok');
+            icon.innerHTML = SVG_CHECK;
+            msg.textContent = message;
+        } else if (state === 'err') {
+            feedback.classList.add('err');
+            icon.innerHTML = SVG_X;
+            msg.textContent = message;
+        } else if (state === 'warn') {
+            feedback.classList.add('warn');
+            icon.innerHTML = SVG_WARN;
+            msg.textContent = message;
+        } else {
+            feedback.classList.remove('show');
+        }
+    }
+
+    function setInputState(input, state) {
+        input.classList.remove('valid-input', 'error-input', 'warn-input');
+        if (state === 'ok')   input.classList.add('valid-input');
+        if (state === 'err')  input.classList.add('error-input');
+        if (state === 'warn') input.classList.add('warn-input');
+    }
+
+    function isValidFormat(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    async function checkEmail(email) {
+        try {
+            const res = await fetch(`/check-email/?email=${encodeURIComponent(email)}`);
+            return await res.json();
+        } catch (e) {
+            return null;
+        }
+    }
+
+    emailInput.addEventListener('input', function () {
+        const val = this.value.trim();
+        clearTimeout(debounceTimer);
+        emailOk = false;
+        submitBtn.disabled = true;
+
+        if (val === '') {
+            setFeedback('', '', '');
+            setInputState(this, '');
+            submitBtn.disabled = false;
+            return;
+        }
+
+        // First: check format client-side immediately
+        if (!isValidFormat(val)) {
+            setFeedback('err', 'Please enter a valid email address (e.g. name@example.com)', SVG_X);
+            setInputState(this, 'err');
+            return;
+        }
+
+        // Format OK — start debounced AJAX check
+        setFeedback('loading', '', '');
+        setInputState(this, 'warn');
+
+        debounceTimer = setTimeout(async () => {
+            const result = await checkEmail(val);
+            if (result === null) {
+                // Network error — allow submit but warn
+                setFeedback('warn', 'Could not verify email. You can still try to sign up.', SVG_WARN);
+                setInputState(emailInput, 'warn');
+                emailOk = true;
+                submitBtn.disabled = false;
+                return;
+            }
+            if (!result.valid) {
+                setFeedback('err', 'Please enter a valid email address.', SVG_X);
+                setInputState(emailInput, 'err');
+                emailOk = false;
+            } else if (result.exists) {
+                setFeedback('err', 'This email is already registered. Try logging in instead.', SVG_X);
+                setInputState(emailInput, 'err');
+                emailOk = false;
+            } else {
+                setFeedback('ok', 'Great! This email is available.', SVG_CHECK);
+                setInputState(emailInput, 'ok');
+                emailOk = true;
+                submitBtn.disabled = false;
+            }
+        }, 500);   // 500ms debounce
+    });
+
+    // Guard: prevent submit if email failed validation
+    form.addEventListener('submit', function (e) {
+        const val = emailInput.value.trim();
+        if (!isValidFormat(val)) {
+            e.preventDefault();
+            setFeedback('err', 'Please enter a valid email address before submitting.', SVG_X);
+            setInputState(emailInput, 'err');
+            emailInput.focus();
+        }
+        // Server-side check still runs as the final guard
+    });
+})();
+</script>
+</body>
+</html>

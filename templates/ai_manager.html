@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% block title %}AI Manager{% endblock %}
+{% block nav_ai %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.ai-hero{background:linear-gradient(135deg,rgba(6,182,212,.12),rgba(139,92,246,.08) 50%,rgba(16,185,129,.06));border:1px solid rgba(6,182,212,.2);border-radius:20px;padding:36px;margin-bottom:28px;position:relative;overflow:hidden;}
+.ai-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(6,182,212,.15),transparent 70%);border-radius:50%;}
+.ai-hero-inner{display:flex;align-items:center;gap:24px;}
+.ai-orb{width:64px;height:64px;flex-shrink:0;background:linear-gradient(135deg,#06B6D4,#8B5CF6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;box-shadow:0 0 30px rgba(6,182,212,.5);animation:orbPulse 3s ease-in-out infinite;}
+@keyframes orbPulse{0%,100%{box-shadow:0 0 30px rgba(6,182,212,.5);}50%{box-shadow:0 0 50px rgba(139,92,246,.7),0 0 80px rgba(6,182,212,.3);}}
+.score-ring-wrap{display:flex;align-items:center;justify-content:center;gap:32px;flex-wrap:wrap;}
+.score-ring-item{text-align:center;}
+.score-ring{width:110px;height:110px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;background:conic-gradient(var(--ring-color) var(--ring-pct),rgba(255,255,255,.05) 0);box-shadow:0 0 20px rgba(0,0,0,.3);}
+.score-ring::before{content:'';position:absolute;width:80px;height:80px;border-radius:50%;background:#070B19;}
+.score-ring .ring-val{font-size:1.5rem;font-weight:700;z-index:1;color:#fff;}
+.score-ring .ring-label{font-size:.65rem;color:var(--text-muted);z-index:1;margin-top:2px;}
+.score-ring-item>span{display:block;margin-top:10px;font-size:.82rem;color:var(--text-muted);font-weight:500;}
+.advice-grid{display:flex;flex-direction:column;gap:14px;}
+.advice-item{display:flex;gap:16px;align-items:flex-start;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:18px;transition:all .25s;}
+.advice-item:hover{background:rgba(255,255,255,.06);border-color:rgba(6,182,212,.2);transform:translateX(4px);}
+.advice-icon{font-size:1.4rem;flex-shrink:0;margin-top:2px;}
+.advice-item h4{font-size:.95rem;font-weight:600;margin-bottom:5px;}
+.advice-item p{font-size:.85rem;color:var(--text-muted);line-height:1.5;}
+.advice-tag{display:inline-block;font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:20px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+.tag-win{background:rgba(16,185,129,.15);color:#10B981;}
+.tag-warn{background:rgba(245,158,11,.15);color:#F59E0B;}
+.tag-fix{background:rgba(239,68,68,.15);color:#EF4444;}
+.tag-tip{background:rgba(139,92,246,.15);color:#8B5CF6;}
+.action-list{display:flex;flex-direction:column;gap:12px;}
+.action-item{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:10px;border-left:3px solid transparent;background:rgba(255,255,255,.02);}
+.action-step{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;}
+.action-item h5{font-size:.9rem;font-weight:600;margin-bottom:3px;}
+.action-item p{font-size:.82rem;color:var(--text-muted);line-height:1.4;}
+.section-eyebrow{font-size:.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-cyan);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.section-eyebrow::before{content:'';display:block;width:20px;height:2px;background:var(--accent-cyan);border-radius:1px;}
+.stat-pill{padding:8px 16px;border-radius:20px;font-size:.82rem;font-weight:600;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);}
+.stat-pill span{color:var(--accent-cyan);}
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="dashboard-header" style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+        <h1>AI Manager</h1>
+        <p>Deep analysis of your work patterns — personalized advice to unlock peak performance.</p>
+    </div>
+    <a href="{% url 'ai_manager' %}" class="btn-secondary" style="font-size:.82rem;padding:8px 16px;">↻ Re-Analyse</a>
+</header>
+
+{% if no_data %}
+<div class="ai-hero">
+    <div class="ai-hero-inner">
+        <div class="ai-orb">🧠</div>
+        <div>
+            <h2>No data yet, {{ request.user.first_name }}!</h2>
+            <p style="color:var(--text-muted);">Log some daily entries and come back for your full AI analysis.</p>
+            <a href="{% url 'daily_entry' %}" class="btn-primary" style="margin-top:16px;display:inline-flex;">+ Add First Entry</a>
+        </div>
+    </div>
+</div>
+{% else %}
+
+<!-- Hero Banner -->
+<div class="ai-hero">
+    <div class="ai-hero-inner">
+        <div class="ai-orb">🧠</div>
+        <div>
+            <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:6px;">
+                Hello, <span style="color:#06B6D4;">{{ request.user.first_name }}</span>! Here's your performance diagnosis.
+            </h2>
+            <p style="color:var(--text-muted);font-size:.95rem;line-height:1.5;">
+                Based on <strong>{{ n }} work sessions</strong>, your average score is
+                <strong style="color:#06B6D4;">{{ avg_score }} pts</strong>.
+                You're {% if trend_up %}📈 improving{% else %}📉 slightly declining{% endif %} recently.
+                Best session: <strong>"{{ best_entry.task_name }}"</strong>
+                {% if peak_hour %}— brain fires hardest at <strong style="color:#8B5CF6;">{{ peak_hour.hour }}:00</strong>.{% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+
+    <!-- Score Rings -->
+    <div class="card" style="grid-column:span 12;">
+        <div class="section-eyebrow">Performance Overview</div>
+        <h3>📊 Your Productivity Score Card</h3>
+        <div class="score-ring-wrap">
+            {% with avg_score_pct=avg_score %}
+            <div class="score-ring-item">
+                <div class="score-ring" style="--ring-color:#06B6D4;--ring-pct:{{ avg_score }}%;">
+                    <div class="ring-val">{{ avg_score|floatformat:0 }}</div>
+                    <div class="ring-label">pts</div>
+                </div><span>Avg Score</span>
+            </div>
+            {% endwith %}
+            <div class="score-ring-item">
+                <div class="score-ring" style="--ring-color:#8B5CF6;--ring-pct:{{ avg_focus|floatformat:0 }}0%;">
+                    <div class="ring-val">{{ avg_focus }}</div>
+                    <div class="ring-label">/10</div>
+                </div><span>Avg Focus</span>
+            </div>
+            <div class="score-ring-item">
+                <div class="score-ring" style="--ring-color:#10B981;--ring-pct:{{ avg_energy|floatformat:0 }}0%;">
+                    <div class="ring-val">{{ avg_energy }}</div>
+                    <div class="ring-label">/10</div>
+                </div><span>Avg Energy</span>
+            </div>
+            <div class="score-ring-item">
+                <div class="score-ring" style="--ring-color:#F59E0B;--ring-pct:{{ avg_hours|floatformat:0 }}0%;">
+                    <div class="ring-val">{{ avg_hours }}</div>
+                    <div class="ring-label">h/day</div>
+                </div><span>Avg Hours</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Peak Time -->
+    <div class="card" style="grid-column:span 6;">
+        <div class="section-eyebrow">Time Intelligence</div>
+        <h3>⏰ Your Peak Productivity Hours</h3>
+        {% if peak_hour %}
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+            <div class="stat-pill">Best time: <span>{{ peak_hour.hour }}:00</span></div>
+            <div class="stat-pill">Avg at peak: <span>{{ peak_hour.avg|floatformat:0 }} pts</span></div>
+            {% if worst_hour %}<div class="stat-pill">Avoid: <span>{{ worst_hour.hour }}:00</span></div>{% endif %}
+        </div>
+        {% endif %}
+        <div class="chart-container" style="height:200px;"><canvas id="peakTimeChart"></canvas></div>
+        {% if peak_hour %}
+        <p style="margin-top:14px;font-size:.87rem;color:var(--text-muted);line-height:1.5;">
+            🎯 <strong>Schedule your hardest work at {{ peak_hour.hour }}:00</strong> — averaging <strong>{{ peak_hour.avg|floatformat:0 }} pts</strong>.
+            {% if worst_hour %}Avoid deep work at {{ worst_hour.hour }}:00 — use that slot for emails or admin.{% endif %}
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Task Type -->
+    <div class="card" style="grid-column:span 6;">
+        <div class="section-eyebrow">Work Type Analysis</div>
+        <h3>🗂️ What Work Energizes You</h3>
+        <div class="chart-container" style="height:200px;"><canvas id="taskTypeChart"></canvas></div>
+        {% if type_buckets %}
+        <p style="margin-top:14px;font-size:.87rem;color:var(--text-muted);line-height:1.5;">
+            ⭐ You score highest on <strong>{{ type_buckets.0.type }}</strong> (avg {{ type_buckets.0.avg|floatformat:0 }} pts).
+            {% if type_buckets|length > 1 %}<strong>{{ type_buckets|last|dictsort:"type"|last }}</strong> sessions are lowest — batch or delegate.{% endif %}
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Focus Scatter -->
+    <div class="card" style="grid-column:span 5;">
+        <div class="section-eyebrow">Energy Intelligence</div>
+        <h3>⚡ Focus & Energy Correlation</h3>
+        <div class="chart-container" style="height:220px;"><canvas id="focusEnergyChart"></canvas></div>
+    </div>
+
+    <!-- Advice Cards -->
+    <div class="card" style="grid-column:span 7;">
+        <div class="section-eyebrow">AI Recommendations</div>
+        <h3>💡 What You Should Do Next</h3>
+        <div class="advice-grid">
+            {% if trend_up %}
+            <div class="advice-item">
+                <div class="advice-icon">📈</div>
+                <div><span class="advice-tag tag-win">✅ Win</span>
+                    <h4>You're on an upward trend!</h4>
+                    <p>Score rose from {{ first_avg }} to {{ last_avg }} pts recently. Keep doing what's working.</p></div>
+            </div>
+            {% endif %}
+            {% if peak_hour %}
+            <div class="advice-item">
+                <div class="advice-icon">⏰</div>
+                <div><span class="advice-tag tag-tip">💡 Tip</span>
+                    <h4>Block {{ peak_hour.hour }}:00 for Deep Work</h4>
+                    <p>Your data shows peak performance at {{ peak_hour.hour }}:00. Protect this window ruthlessly.</p></div>
+            </div>
+            {% endif %}
+            {% if low_energy %}
+            <div class="advice-item">
+                <div class="advice-icon">⚡</div>
+                <div><span class="advice-tag tag-warn">⚠️ Warning</span>
+                    <h4>Low energy is killing your output</h4>
+                    <p>You had {{ low_energy|length }} session(s) with energy ≤ 4. Invest in sleep, nutrition, and breaks.</p></div>
+            </div>
+            {% endif %}
+            {% if false_days %}
+            <div class="advice-item">
+                <div class="advice-icon">🔴</div>
+                <div><span class="advice-tag tag-fix">🔧 Fix This</span>
+                    <h4>{{ false_days|length }} day(s) of "false productivity" detected</h4>
+                    <p>6+ hours logged but ≤1 task completed. Break tasks into 90-min timeboxes.</p></div>
+            </div>
+            {% endif %}
+            {% if type_buckets %}
+            <div class="advice-item">
+                <div class="advice-icon">🗂️</div>
+                <div><span class="advice-tag tag-tip">💡 Tip</span>
+                    <h4>Lean into more "{{ type_buckets.0.type }}" work</h4>
+                    <p>Best results come from {{ type_buckets.0.type }} (avg {{ type_buckets.0.avg|floatformat:0 }} pts). Allocate ≥40% of your week here.</p></div>
+            </div>
+            {% endif %}
+            <div class="advice-item">
+                <div class="advice-icon">🏆</div>
+                <div><span class="advice-tag tag-win">✅ Win</span>
+                    <h4>Replicate your best session: "{{ best_entry.task_name }}"</h4>
+                    <p>{{ best_entry.date }}, {{ best_entry.hours }}h, Focus {{ best_entry.focus }}/10, Energy {{ best_entry.energy }}/10. Recreate these conditions.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7-Day Action Plan -->
+    <div class="card" style="grid-column:span 12;">
+        <div class="section-eyebrow">Your Roadmap</div>
+        <h3>🚀 7-Day Action Plan</h3>
+        <div class="action-list">
+            {% with peak_str=peak_hour.hour|default:"09" best_type=type_buckets.0.type|default:"Deep Work" %}
+            <div class="action-item" style="border-left-color:#06B6D4;background:rgba(6,182,212,.15);">
+                <div class="action-step" style="background:rgba(6,182,212,.15);color:#06B6D4;">1</div>
+                <div><h5 style="color:#06B6D4;">Day 1 — Audit & Reset</h5>
+                <p>Review this page. Clear 2h starting {{ peak_str }}:00. Write your top 3 tasks for the week.</p></div>
+            </div>
+            <div class="action-item" style="border-left-color:#8B5CF6;background:rgba(139,92,246,.1);">
+                <div class="action-step" style="background:rgba(139,92,246,.1);color:#8B5CF6;">2</div>
+                <div><h5 style="color:#8B5CF6;">Day 2 — Block Your Peak Window</h5>
+                <p>Set {{ peak_str }}:00 every day = DEEP WORK, no meetings. Install a distraction blocker.</p></div>
+            </div>
+            <div class="action-item" style="border-left-color:#10B981;background:rgba(16,185,129,.1);">
+                <div class="action-step" style="background:rgba(16,185,129,.1);color:#10B981;">3</div>
+                <div><h5 style="color:#10B981;">Day 3 — Focus on "{{ best_type }}" Work</h5>
+                <p>Fill your {{ peak_str }}:00 block with {{ best_type }} tasks only. Break any big task into 3 sub-tasks.</p></div>
+            </div>
+            <div class="action-item" style="border-left-color:#F59E0B;background:rgba(245,158,11,.1);">
+                <div class="action-step" style="background:rgba(245,158,11,.1);color:#F59E0B;">4</div>
+                <div><h5 style="color:#F59E0B;">Day 4 — Energy Management</h5>
+                <p>Sleep 7–8h. Drink water before opening your laptop. Move 5 min after every 90-min block.</p></div>
+            </div>
+            <div class="action-item" style="border-left-color:#EF4444;background:rgba(239,68,68,.1);">
+                <div class="action-step" style="background:rgba(239,68,68,.1);color:#EF4444;">5</div>
+                <div><h5 style="color:#EF4444;">Day 5 — Kill the False Productivity</h5>
+                <p>Split any task >4h into smaller chunks. If 2h pass with 0 output, change approach immediately.</p></div>
+            </div>
+            <div class="action-item" style="border-left-color:#06B6D4;background:rgba(6,182,212,.1);">
+                <div class="action-step" style="background:rgba(6,182,212,.1);color:#06B6D4;">6</div>
+                <div><h5 style="color:#06B6D4;">Day 6 — Reflect & Iterate</h5>
+                <p>Review your entries for Days 1–5. Identify the 1 thing that helped most and double down.</p></div>
+            </div>
+            <div class="action-item" style="border-left-color:#10B981;background:rgba(16,185,129,.15);">
+                <div class="action-step" style="background:rgba(16,185,129,.15);color:#10B981;">7</div>
+                <div><h5 style="color:#10B981;">Day 7 — Measure Growth</h5>
+                <p>Return to AI Manager. Re-analyse your data. Celebrate wins and set next-week goals.</p></div>
+            </div>
+            {% endwith %}
+        </div>
+    </div>
+
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not no_data %}
+<script>
+const hourBuckets = {{ hour_buckets|safe }};
+const typeBuckets = {{ type_buckets|safe }};
+const entries     = {{ entries_json|safe }};
+
+Chart.defaults.color = '#94A3B8';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// Peak time chart
+const maxAvg = Math.max(...hourBuckets.map(h=>h.avg));
+new Chart(document.getElementById('peakTimeChart'), {
+    type:'bar',
+    data:{
+        labels: hourBuckets.map(h=>`${h.hour}:00`),
+        datasets:[{label:'Avg Score', data:hourBuckets.map(h=>h.avg),
+            backgroundColor: hourBuckets.map(h=>h.avg===maxAvg?'#06B6D4':'rgba(139,92,246,.5)'),
+            borderRadius:6, borderSkipped:false}]
+    },
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales:{y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94A3B8'}},
+                x:{grid:{display:false},ticks:{color:'#94A3B8'}}}}
+});
+
+// Task type doughnut
+new Chart(document.getElementById('taskTypeChart'), {
+    type:'doughnut',
+    data:{
+        labels: typeBuckets.map(t=>t.type),
+        datasets:[{data: typeBuckets.map(t=>t.avg),
+            backgroundColor:['#06B6D4','#8B5CF6','#10B981','#F59E0B'],
+            borderColor:'#070B19', borderWidth:3, hoverOffset:8}]
+    },
+    options:{responsive:true, maintainAspectRatio:false, cutout:'65%',
+        plugins:{legend:{position:'right',labels:{color:'#94A3B8',padding:12,font:{size:12}}}}}
+});
+
+// Focus vs Energy scatter
+new Chart(document.getElementById('focusEnergyChart'), {
+    type:'scatter',
+    data:{datasets:[{label:'Sessions',
+        data: entries.map(e=>({x:e.energy, y:e.focus})),
+        backgroundColor: entries.map(e=>e.prod_score>55?'rgba(16,185,129,.7)':e.prod_score>35?'rgba(245,158,11,.7)':'rgba(239,68,68,.7)'),
+        pointRadius:8, pointHoverRadius:10}]},
+    options:{responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` Energy:${ctx.raw.x}, Focus:${ctx.raw.y}`}}},
+        scales:{
+            x:{min:0,max:10,title:{display:true,text:'Energy',color:'#94A3B8'},grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94A3B8'}},
+            y:{min:0,max:10,title:{display:true,text:'Focus',color:'#94A3B8'},grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94A3B8'}}
+        }}
+});
+</script>
+{% endif %}
+{% endblock %}

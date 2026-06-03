@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Daily Entry{% endblock %}
+{% block nav_entry %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.history-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; font-size:0.88rem; color:var(--text-muted); font-weight:500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="dashboard-header">
+    <h1>Daily Entry</h1>
+    <p>Log your execution quality, focus time, and sprint progress.</p>
+</header>
+
+<div class="dashboard-grid">
+    <!-- Form -->
+    <div class="card" style="grid-column:span 12;">
+        <h3>Submit Your Execution Log</h3>
+
+        {% if messages %}
+            {% for msg in messages %}
+            <div class="flash-message flash-success" style="margin-bottom:16px;">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group" style="flex:2;">
+                    <label>Task Name</label>
+                    <input type="text" name="task_name" placeholder="What did you build or execute today?" required>
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>Task Type</label>
+                    <select name="task_type" required>
+                        <option value="" disabled selected>Select type</option>
+                        <option value="Deep Work">Deep Work</option>
+                        <option value="Meeting">Meeting</option>
+                        <option value="Learning">Learning</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" required>
+                </div>
+                <div class="form-group">
+                    <label>Start Time</label>
+                    <input type="time" name="start_time" required>
+                </div>
+                <div class="form-group">
+                    <label>End Time</label>
+                    <input type="time" name="end_time" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Hours <span style="font-size:0.75rem;color:var(--accent-cyan);font-weight:400;">(auto)</span></label>
+                    <input type="number" name="hours" id="hoursInput" step="0.01" placeholder="Auto from times" readonly
+                        style="background:rgba(6,182,212,0.06);border-color:rgba(6,182,212,0.3);color:var(--accent-cyan);cursor:default;" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Difficulty</label>
+                    <select name="difficulty" required>
+                        <option value="" disabled selected>Select level</option>
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tasks Completed</label>
+                    <input type="number" name="tasks_completed" min="0" placeholder="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Break Count</label>
+                    <input type="number" name="breaks" min="0" placeholder="0" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Focus Score (1–10)</label>
+                    <input type="number" name="focus" min="1" max="10" placeholder="e.g. 8" required>
+                </div>
+                <div class="form-group">
+                    <label>Distraction (1–10)</label>
+                    <input type="number" name="distraction" min="1" max="10" placeholder="e.g. 2" required>
+                </div>
+                <div class="form-group">
+                    <label>Energy Level (1–10)</label>
+                    <input type="number" name="energy" min="1" max="10" placeholder="e.g. 7" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Execution Notes</label>
+                <textarea name="notes" rows="4" placeholder="Summarize challenges, breakthroughs, or key insights..."></textarea>
+            </div>
+
+            <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:20px;">
+                Submitting this entry will update your productivity trend and AI analysis.
+            </p>
+
+            <button type="submit" class="btn-primary" style="max-width:300px;">Save Execution Log</button>
+        </form>
+    </div>
+
+    <!-- Latest Entry -->
+    <div class="card" style="grid-column:span 12;">
+        <div class="history-header">
+            <span>Latest Entry</span>
+            <a href="{% url 'entry_history' %}" class="btn-secondary btn-small">View All History →</a>
+        </div>
+
+        {% if recent_entries %}
+        {% with e=recent_entries.0 score=recent_entries.0.prod_score %}
+        <div class="history-list">
+            <div class="history-item">
+                <div class="history-meta">
+                    <span class="history-date">{{ e.date }}</span>
+                    <span class="history-type-badge"
+                        style="{% if e.task_type == 'Deep Work' %}background:rgba(139,92,246,0.15);color:#A78BFA;{% elif e.task_type == 'Meeting' %}background:rgba(6,182,212,0.15);color:#06B6D4;{% elif e.task_type == 'Learning' %}background:rgba(16,185,129,0.15);color:#10B981;{% else %}background:rgba(148,163,184,0.15);color:#94A3B8;{% endif %}">
+                        {{ e.task_type }}
+                    </span>
+                </div>
+                <div class="history-task">{{ e.task_name }}</div>
+                <div class="history-stats">
+                    <span>⏱ {{ e.hours }}h</span>
+                    <span>✅ {{ e.tasks_completed }} tasks</span>
+                    <span>🎯 Focus {{ e.focus }}/10</span>
+                    <span>⚡ Energy {{ e.energy }}/10</span>
+                    <span>🔥 Diff: {{ e.difficulty }}</span>
+                </div>
+                <div class="history-right">
+                    <span class="score-badge"
+                        style="{% if score >= 70 %}color:#6EE7B7;border-color:rgba(16,185,129,0.4);background:rgba(16,185,129,0.1);{% elif score >= 40 %}color:#FCD34D;border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.1);{% else %}color:#F87171;border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);{% endif %}">
+                        {{ score|floatformat:0 }} pts
+                    </span>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+        {% else %}
+        <div class="empty-state">
+            <span class="emoji">📋</span>
+            <p>No entries yet. Submit your first log above!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const startInput = document.querySelector('input[name="start_time"]');
+const endInput   = document.querySelector('input[name="end_time"]');
+const hoursInput = document.getElementById('hoursInput');
+
+function calcHours() {
+    if (!startInput.value || !endInput.value) return;
+    const [sh, sm] = startInput.value.split(':').map(Number);
+    const [eh, em] = endInput.value.split(':').map(Number);
+    let diff = (eh * 60 + em) - (sh * 60 + sm);
+    if (diff < 0) diff += 24 * 60; // handle overnight
+    const hrs = Math.floor(diff / 60);
+    const mins = diff % 60;
+    hoursInput.value = hrs + '.' + String(mins).padStart(2, '0');
+}
+
+startInput.addEventListener('change', calcHours);
+endInput.addEventListener('change', calcHours);
+</script>
+{% endblock %}

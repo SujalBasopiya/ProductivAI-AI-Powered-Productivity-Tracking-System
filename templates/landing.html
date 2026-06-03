@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProductivAI — Grow Yourself</title>
+    <meta name="description" content="ProductivAI is the operating system for founders and teams to track execution quality, predict momentum, and grow.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <style>
+        /* ── Analyse Project Section ───────────────────────────────────── */
+        .analyse-section {
+            padding: 80px 40px;
+            background: linear-gradient(180deg, var(--bg-card) 0%, rgba(6,182,212,0.04) 100%);
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .analyse-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--accent-cyan);
+            background: rgba(6,182,212,0.1);
+            border: 1px solid rgba(6,182,212,0.2);
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+        .section-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            line-height: 1.2;
+        }
+        .section-title span { color: var(--accent-cyan); }
+        .section-subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            max-width: 560px;
+            line-height: 1.7;
+            margin-bottom: 52px;
+        }
+        .analyse-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 52px;
+        }
+        @media (max-width: 768px) {
+            .analyse-grid { grid-template-columns: 1fr; }
+            .section-title { font-size: 1.6rem; }
+        }
+        .analyse-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 28px 24px;
+            transition: border-color 0.25s, transform 0.25s, background 0.25s;
+        }
+        .analyse-card:hover {
+            border-color: rgba(6,182,212,0.3);
+            background: rgba(6,182,212,0.04);
+            transform: translateY(-4px);
+        }
+        .analyse-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            background: rgba(6,182,212,0.12);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+        }
+        .analyse-card h4 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 10px;
+        }
+        .analyse-card p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.65;
+        }
+        .analyse-stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255,255,255,0.07);
+        }
+        .stat-num { font-size: 1.4rem; font-weight: 800; color: var(--accent-cyan); }
+        .stat-lbl { font-size: 0.78rem; color: var(--text-muted); }
+
+        /* ── Rich Footer ───────────────────────────────────────────────── */
+        .site-footer {
+            background: #080d14;
+            border-top: 1px solid rgba(255,255,255,0.07);
+            padding: 56px 40px 0;
+        }
+        .footer-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .footer-top {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr 1fr 1.6fr;
+            gap: 40px;
+            padding-bottom: 40px;
+        }
+        @media (max-width: 860px) {
+            .footer-top { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 540px) {
+            .footer-top { grid-template-columns: 1fr; }
+            .site-footer { padding: 40px 20px 0; }
+        }
+
+        /* Brand col */
+        .footer-brand .footer-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .footer-brand .footer-logo h2 { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+        .footer-brand p { font-size: 0.875rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 20px; }
+        .footer-tagline {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent-teal);
+            background: rgba(20,184,166,0.1);
+            border: 1px solid rgba(20,184,166,0.2);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* Nav cols */
+        .footer-col h5 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-main);
+            margin-bottom: 16px;
+        }
+        .footer-col ul { list-style: none; padding: 0; margin: 0; }
+        .footer-col ul li { margin-bottom: 10px; }
+        .footer-col ul li a {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .footer-col ul li a:hover { color: var(--accent-cyan); }
+
+        /* Contact col */
+        .footer-contact h5 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-main);
+            margin-bottom: 16px;
+        }
+        .contact-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+        .contact-item svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-cyan); }
+        .contact-item span {
+            font-size: 0.855rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        .contact-item a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+        .contact-item a:hover { color: var(--accent-cyan); }
+
+        /* Social icons */
+        .social-row { display: flex; gap: 10px; margin-top: 18px; }
+        .social-btn {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+        .social-btn:hover { background: rgba(6,182,212,0.15); border-color: rgba(6,182,212,0.4); color: var(--accent-cyan); }
+
+        /* Footer bottom bar */
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.07);
+            padding: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .footer-bottom p { font-size: 0.8rem; color: var(--text-muted); }
+        .footer-bottom a { color: var(--accent-cyan); text-decoration: none; }
+        .footer-badges { display: flex; gap: 8px; }
+        .footer-badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body class="landing-page">
+
+    <nav class="landing-nav">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 .6-4.9 2z"/></svg>
+            </div>
+            <h2>ProductivAI</h2>
+        </div>
+        <div class="nav-actions">
+            <a href="{% url 'login' %}" class="btn-text">Log In</a>
+            <a href="{% url 'signup' %}" class="btn-primary btn-small">Get Started</a>
+        </div>
+    </nav>
+
+    <!-- ── Hero ── -->
+    <main class="hero-section">
+        <div class="hero-content">
+            <div class="badge">✨ The Operating System for Founders</div>
+            <h1 class="hero-title">Track Execution.<br>Predict Momentum.<br><span class="text-gradient">Grow Yourself.</span></h1>
+            <p class="hero-subtitle">ProductivAI helps ambitious founders and teams log focus blocks, track sprint velocity, and use AI to predict when you'll hit peak performance.</p>
+            <div class="hero-cta">
+                <a href="{% url 'signup' %}" class="btn-primary btn-large">Start Tracking for Free</a>
+                <p class="cta-subtext">No credit card required. Setup in 2 minutes.</p>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="feature-showcase">
+                <div class="showcase-header">
+                    <div class="showcase-icon">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 .6-4.9 2z"/></svg>
+                    </div>
+                    <div class="quote-container">
+                        <p class="motivational-quote">"What gets measured, gets managed. Execute daily."</p>
+                    </div>
+                </div>
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <div class="m-label">Avg Score</div>
+                        <div class="m-value">84</div>
+                        <div class="m-trend positive">↑ +12% this week</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="m-label">Focus Hrs</div>
+                        <div class="m-value">6.2</div>
+                        <div class="m-trend positive">↑ Best this month</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="m-label">Tasks Done</div>
+                        <div class="m-value">18</div>
+                        <div class="m-trend positive">↑ +3 vs last week</div>
+                    </div>
+                </div>
+                <div style="background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.15);border-radius:12px;padding:16px;margin-top:4px;">
+                    <div style="font-size:0.75rem;color:var(--accent-cyan);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">✨ AI Insight</div>
+                    <p style="font-size:0.88rem;color:var(--text-main);line-height:1.5;">You perform best at 09:00. Schedule deep work sessions in the morning for peak output.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── Features ── -->
+    <section class="features-section">
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Execution Tracking</h3>
+                <p>Log daily focus blocks, tasks, and energy levels. See exactly where your time goes and how it translates to output.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <h3>AI Manager</h3>
+                <p>Get personalized advice based on your work patterns. The AI identifies your peak hours, focus triggers, and blindspots.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚠️</div>
+                <h3>False Productivity Alerts</h3>
+                <p>Detect when long hours don't produce real output. Break the illusion of busyness and start measuring what actually matters.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Analyse Project Section ── -->
+    <section class="analyse-section">
+        <div class="analyse-inner">
+            <div class="section-label">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Analyse Project
+            </div>
+            <h2 class="section-title">Deep Insights.<br><span>Smart Decisions.</span></h2>
+            <p class="section-subtitle">Understand your project's real health with data-backed analysis. Stop guessing — let ProductivAI surface the patterns hidden in your daily work.</p>
+
+            <div class="analyse-grid">
+                <div class="analyse-card">
+                    <div class="analyse-icon">📈</div>
+                    <h4>Productivity Score Trends</h4>
+                    <p>Track your score over days, weeks, and months. Spot dips before they become problems and celebrate consistent growth.</p>
+                    <div class="analyse-stat">
+                        <div class="stat-num">+34%</div>
+                        <div class="stat-lbl">avg score improvement<br>after 30 days</div>
+                    </div>
+                </div>
+                <div class="analyse-card">
+                    <div class="analyse-icon">🎯</div>
+                    <h4>Focus Quality Analysis</h4>
+                    <p>Measure not just hours worked but the depth of focus. Identify your top distraction triggers and best focus windows.</p>
+                    <div class="analyse-stat">
+                        <div class="stat-num">2.8×</div>
+                        <div class="stat-lbl">output increase with<br>tracked focus blocks</div>
+                    </div>
+                </div>
+                <div class="analyse-card">
+                    <div class="analyse-icon">🔮</div>
+                    <h4>Peak Performance Predictor</h4>
+                    <p>AI learns your unique patterns and predicts your peak performance windows so you can schedule your hardest work first.</p>
+                    <div class="analyse-stat">
+                        <div class="stat-num">91%</div>
+                        <div class="stat-lbl">prediction accuracy<br>after 2 weeks of data</div>
+                    </div>
+                </div>
+                <div class="analyse-card">
+                    <div class="analyse-icon">⚡</div>
+                    <h4>Sprint Velocity Tracker</h4>
+                    <p>Compare sprint-over-sprint velocity. Know if your team is accelerating or burning out before it's too late to course-correct.</p>
+                    <div class="analyse-stat">
+                        <div class="stat-num">1.5×</div>
+                        <div class="stat-lbl">faster delivery for<br>tracked teams</div>
+                    </div>
+                </div>
+                <div class="analyse-card">
+                    <div class="analyse-icon">🧠</div>
+                    <h4>Energy vs Output Mapping</h4>
+                    <p>Correlate your energy ratings with actual task completion. Build a personal energy schedule that maximises real output.</p>
+                    <div class="analyse-stat">
+                        <div class="stat-num">−41%</div>
+                        <div class="stat-lbl">wasted effort after<br>energy optimisation</div>
+                    </div>
+                </div>
+                <div class="analyse-card">
+                    <div class="analyse-icon">📋</div>
+                    <h4>False Productivity Report</h4>
+                    <p>Automatically detect sessions where high activity produced low results. Know the difference between busy and truly productive.</p>
+                    <div class="analyse-stat">
+                        <div class="stat-num">3.2×</div>
+                        <div class="stat-lbl">ROI on time after<br>eliminating false work</div>
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </section>
+
+    <!-- ── Rich Footer ── -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-top">
+
+                <!-- Brand -->
+                <div class="footer-brand">
+                    <div class="footer-logo">
+                        <div class="logo-icon" style="width:28px;height:28px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 .6-4.9 2z"/></svg>
+                        </div>
+                        <h2>ProductivAI</h2>
+                    </div>
+                    <p>The operating system for ambitious founders and teams. Track execution quality, analyse project health, and grow with AI-driven insights.</p>
+                    <span class="footer-tagline">✨ Built for founders who execute</span>
+                    <div class="social-row">
+                        <a href="#" class="social-btn" aria-label="Twitter">𝕏</a>
+                        <a href="#" class="social-btn" aria-label="LinkedIn">in</a>
+                        <a href="#" class="social-btn" aria-label="YouTube">▶</a>
+                        <a href="#" class="social-btn" aria-label="GitHub">⌥</a>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="footer-col">
+                    <h5>Product</h5>
+                    <ul>
+                        <li><a href="{% url 'signup' %}">Get Started</a></li>
+                        <li><a href="{% url 'login' %}">Log In</a></li>
+                        <li><a href="#">Features</a></li>
+                        <li><a href="#">Analyse Project</a></li>
+                        <li><a href="#">AI Manager</a></li>
+                    </ul>
+                </div>
+
+                <!-- Company -->
+                <div class="footer-col">
+                    <h5>Company</h5>
+                    <ul>
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Contact</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact -->
+                <div class="footer-contact">
+                    <h5>Contact Us</h5>
+
+                    <div class="contact-item">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18 2 2 0 0 1 3.59 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.5a16 16 0 0 0 6 6l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        <span><a href="tel:+918866282694">+91 88662 82694</a></span>
+                    </div>
+
+                    <div class="contact-item">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        <span><a href="mailto:221260107005setice@gmail.com">221260107005setice@gmail.com</a></span>
+                    </div>
+
+                    <div class="contact-item">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>406, Akshat Complex, near Pakwan Hotel, Opp. Rajpath Club, Sarkhej–Gandhinagar Highway, Ahmedabad, Gujarat – 380054</span>
+                    </div>
+                </div>
+
+            </div><!-- /.footer-top -->
+
+            <div class="footer-bottom">
+                <p>© 2026 <strong>ProductivAI</strong>. All rights reserved. Built with ❤️ in Ahmedabad.</p>
+                <div class="footer-badges">
+                    <span class="footer-badge">🔒 Secure</span>
+                    <span class="footer-badge">🤖 AI-Powered</span>
+                    <span class="footer-badge">🇮🇳 Made in India</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>
